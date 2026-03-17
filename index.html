@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>S26_Assignments</title>
+  <meta name="description" content="One-click Copy page for sharing code." />
+  <style>
+    :root{
+      --bg: #f7fafc; --card:#ffffff; --text:#151923; --brand:#2563eb; --brand-2:#22c55e; --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace; --rounded:16px;
+    }
+    *{box-sizing:border-box}
+    body{margin:0; font-family: system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, Noto Sans, Arial; color:var(--text); background:#f7fbff}
+    .wrap{max-width: 840px; margin: 28px auto; padding: 12px}
+    .card{background:var(--card); border-radius:var(--rounded); box-shadow:0 8px 24px rgba(16,24,40,.06); padding:18px}
+    h1{margin:2px 0 12px; font-size: clamp(22px, 3vw, 30px)}
+
+    .tools{display:flex; gap:10px; margin: 8px 0 12px}
+    button{appearance:none; border:0; border-radius:999px; padding:10px 16px; font-weight:700; cursor:pointer; background:var(--brand); color:#fff; transition:transform .05s ease}
+    button:active{transform:translateY(1px)}
+    .copied{background:var(--brand-2)!important}
+
+    .codewrap{position:relative}
+    pre{margin:0; background:#0b1220; color:#e4ecff; border-radius:12px; padding:14px; line-height:1.4; font-family:var(--mono); font-size:14px; overflow:auto; max-height:240px}
+    code{font-family:var(--mono)}
+
+    @media (prefers-color-scheme: dark){
+      body{background:#0b1220; color:#eef2ff}
+      .card{background:#0e1526; box-shadow:none}
+      pre{background:#050816; color:#dbe7ff}
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card">
+      <h1>S26_Assignments</h1>
+
+      <div class="tools">
+        <button id="copyBtn" aria-label="Copy code">📋 Copy Code</button>
+      </div>
+
+      <div class="codewrap">
+        <pre id="code"><code>
+# Import necessary modules
+from machine import Pin, I2C
+from time import sleep_ms
+import random
+from ELB import GameScreen
+
+# Setup OLED display for flappy game
+i2c = I2C(0, scl=Pin(1), sda=Pin(0))
+screen = GameScreen(i2c)
+
+# Touch sensor for jumping
+touch_sensor = Pin(15, Pin.IN)
+
+# Bird variables
+bird_x = 10
+bird_y = 32
+bird_speed = 0
+
+gravity = 0.3
+jump_power = -2.5
+
+# Pipe variables
+pipe_x = 128
+top_pipe_height = random.randint(10, 25)
+gap = 25 # Space where bird should fly
+
+bird_width = 4
+pipe_width = 10
+
+# GAME LOOP
+while True:
+    if not screen.game_over:
+        # If touch sensor is pressed → bird jumps
+        if touch_sensor.value() == 1:
+            bird_speed = jump_power
+
+        # Gravity pulls bird down
+        bird_speed += gravity
+        bird_y += bird_speed
+
+        # Keep bird inside screen
+        if bird_y < 0:
+            bird_y = 0
+        if bird_y > 60:
+            bird_y = 60
+
+        # Move pipe and get updated heights
+        pipe_x, top_pipe_height, bottom_pipe_height = screen.update_pipe(
+            pipe_x, top_pipe_height, gap
+        )
+
+        # Collision detection
+        if bird_x + bird_width > pipe_x and bird_x < pipe_x + pipe_width:
+
+            # Top pipe collision
+            if bird_y < top_pipe_height:
+                screen.show_game_over()
+                break
+
+            # Bottom pipe collision
+            if bird_y > top_pipe_height + gap:
+                screen.show_game_over()
+                break
+
+    screen.clear() # Clear the screen
+    # Draw bird screen
+    screen.draw_bird(bird_x, bird_y)
+    # Draw pipe screen
+    screen.draw_top_pipe(pipe_x, top_pipe_height)
+    screen.draw_bottom_pipe(pipe_x, bottom_pipe_height)
+    screen.show() # Update the screen
+
+    sleep_ms(50)
+</code></pre>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const copyBtn = document.getElementById('copyBtn');
+    const codeEl = document.getElementById('code');
+
+    function getPlainCode(){
+      return codeEl.innerText.replace(/\n+$/,'');
+    }
+
+    async function copyCode(){
+      try{
+        await navigator.clipboard.writeText(getPlainCode());
+        copyBtn.classList.add('copied');
+        copyBtn.textContent = '✅ Copied!';
+        setTimeout(()=>{copyBtn.classList.remove('copied'); copyBtn.textContent='📋 Copy Code';}, 1800);
+      }catch(err){
+        const ta = document.createElement('textarea');
+        ta.value = getPlainCode();
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        copyBtn.textContent = '✅ Copied!';
+        setTimeout(()=>{copyBtn.textContent='📋 Copy Code';}, 1800);
+      }
+    }
+
+    copyBtn.addEventListener('click', copyCode);
+  </script>
+</body>
+</html>
